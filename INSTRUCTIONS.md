@@ -25,15 +25,19 @@ Deploy **to isolated staging first**, with fictional employee records and files.
 
 ## 3. Create the Render service
 
-1. Keep `roni2026/Luke-Exports` private. Grant Render's GitHub integration access to this repository only. In Render choose **New → Blueprint** for [`render.yaml`](render.yaml), or **New → Web Service** and copy its settings. Select the reviewed `development/phase-1-access` branch for staging. Use the repository root, Node runtime, `NODE_VERSION=22.24.0`, and health check `/`.
+1. Keep `roni2026/Luke-Exports` private. Grant Render's GitHub integration access to this repository only. In Render choose **New → Blueprint** for [`render.yaml`](render.yaml), or **New → Web Service** and copy its settings. Use branch `main`, an empty **Root Directory** (the repository root), the Node runtime, `NODE_VERSION=22.24.0`, and health check `/`.
 2. Use these commands:
 
    ```text
-   Build: pnpm install --frozen-lockfile && node --experimental-strip-types --test tests/*.test.mjs && pnpm build:next
+   Build: pnpm install --frozen-lockfile --prod=false && pnpm build:render
    Start: pnpm start --hostname 0.0.0.0
    ```
 
-   Let Render supply `PORT`. Do not use Vite, set `NODE_ENV=development`, or add a second service. Auto-deploy is off in the blueprint; use **Manual Deploy → Deploy latest commit** after reviewing the revision. The free tier can sleep and is suitable for staging, not a production availability commitment.
+   Let Render supply `PORT`. `pnpm build` is the offline Make/Vite build: it writes `dist`, not `.next`. The Render build runs tests, builds Next.js, and checks for `.next/BUILD_ID` before Render starts the app. Do not use Vite, set `NODE_ENV=development`, or add a second service. Auto-deploy is off in the blueprint. The free tier can sleep and is suitable for staging, not a production availability commitment.
+
+   **Fix an existing service showing “Could not find a production build in the `.next` directory”:** In **Render → your service → Settings → Build & Deploy**, check the branch and root directory, replace both commands with the ones above, and save. If the service is managed by a Blueprint, sync the Blueprint so Render picks up `render.yaml`. Pushing the file alone doesn't change the settings of a manually created service. Choose **Manual Deploy → Clear build cache & deploy** and check that the build log shows `next build` completing before the start command runs.
+
+   **Supabase can be set up after this first deploy.** With no Supabase variables, Next.js should build and start, and `/` should show “Staff sign-in is not configured.” This is expected. Follow sections 1–2 and add the variables below before testing sign-in.
 3. In the Render service's **Environment** panel, add the four values below from the **same staging environment**, then save and deploy:
 
    | Variable | Value |

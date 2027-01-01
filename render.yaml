@@ -3,8 +3,9 @@ services:
     name: luke-exports-hr-preview
     runtime: node
     plan: free
+    branch: main
     autoDeployTrigger: off
-    buildCommand: pnpm install --frozen-lockfile && node --experimental-strip-types --test tests/*.test.mjs && pnpm build:next
+    buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm build:render
     startCommand: pnpm start --hostname 0.0.0.0
     healthCheckPath: /
     envVars:
