@@ -21,6 +21,7 @@ export default async function AttendanceMonthPage({ searchParams }: {
         <div className="flex flex-wrap gap-x-5">
           <Link className="text-link inline-flex min-h-11 items-center" href={`/attendance?day=${report?.through ?? `${selected}-01`}`} prefetch={false}>Daily attendance</Link>
           <Link className="text-link inline-flex min-h-11 items-center" href="/roster" prefetch={false}>Saved staff roster</Link>
+          <Link className="text-link inline-flex min-h-11 items-center" href={`/attendance/grid?month=${selected}`} prefetch={false}>Month-grid import</Link>
         </div>
         <form action={signOut}><button className="primary min-h-11">Sign out</button></form>
       </nav>
