@@ -12,11 +12,14 @@ import PrivateProfile from "./private-profile";
 import Registration from "../../Registration";
 import EmploymentPanel from "./employment-panel";
 import { readDraft, saveEmployment, saveRegistration } from "./employment-actions";
+import { readMedia, reloadMediaRoster } from "./media-actions";
+import { StaffExpiry, StaffFiles } from "./staff-files";
+import type { MediaDirectory } from "../../staff-media";
 
 const company = { name: "PeopleDesk", logo: "" };
 const discard = () => undefined;
 
-export default function Workspace({ initial, day }: { initial: Snapshot; day: string }) {
+export default function Workspace({ initial, day, initialMedia }: { initial: Snapshot; day: string; initialMedia?: MediaDirectory }) {
   const [snapshot, setSnapshot] = useState(initial);
   const [view, setView] = useState<{ panel: Panel; id: number }>({ panel: "Directory", id: 0 });
   const [scope, setScope] = useState("Active");
@@ -24,7 +27,15 @@ export default function Workspace({ initial, day }: { initial: Snapshot; day: st
   const [draftLoading, setDraftLoading] = useState<number>();
   const [draftError, setDraftError] = useState("");
   const [draftPerson, setDraftPerson] = useState<Employee>();
-  const list = useMemo(() => toEmployees(snapshot.rows), [snapshot]);
+  const [media, setMedia] = useState(initialMedia);
+  const list = useMemo(() => toEmployees(snapshot.rows).map((person, index) => {
+    const id = snapshot.rows[index].id, version = media?.photos[id];
+    if (!version) return person;
+    return { ...person, photo: {
+      full: `/roster/files?view=photo&id=${id}&v=${version}`,
+      thumb: `/roster/files?view=thumb&id=${id}&v=${version}`,
+    } };
+  }), [snapshot, media]);
   const open: Open = (panel, id = 0) => {
     setView({ panel, id });
   };
@@ -73,6 +84,7 @@ export default function Workspace({ initial, day }: { initial: Snapshot; day: st
           {([
             ["Directory", "Directory", 0], ["Import employees", "Import Employee Master", 0],
             ["Register employee", "Register employee", 0],
+            ["Documents & Visa", `Document alerts (${media?.alerts.length ?? 0})`, 0],
             ["Manager mapping", "Map managers", 0], ...(first ? [["Org chart", "Org chart", first.id] as const] : []),
           ] as const).map(([panel, label, id]) => (
             <button key={panel} className={view.panel === panel ? "primary min-h-11" : "text-link min-h-11"}
@@ -130,10 +142,18 @@ export default function Workspace({ initial, day }: { initial: Snapshot; day: st
             company={company} update={discard} record={discard} saveLinks={saveLinks} />
         )}
         {view.panel === "Org chart" && person && <Chart id={person.id} open={open} />}
+        {view.panel === "Documents & Visa" && <StaffExpiry media={media} open={(id) => {
+          const index = snapshot.rows.findIndex((row) => row.id === id);
+          if (index >= 0) open("Employee documents", index);
+        }} />}
+        {view.panel === "Employee documents" && person && <div className="split">
+          <h2 className="font-semibold">{person.name} · Documents</h2>
+          <button className="text-link min-h-11" onClick={() => open("Employee", person.id)}>Open profile</button>
+        </div>}
         {view.panel === "Employee" && person && (<>
           <section className="card workspace-card">
             <div className="mb-5 flex flex-wrap items-center gap-4">
-              <Avatar id={person.id} size={68} />
+              <Avatar id={person.id} size={86} />
               <div>
                 <h2 className="text-xl font-semibold">{person.name}</h2>
                 <p>{[person.code, person.job, person.department].filter(Boolean).join(" · ")}</p>
@@ -164,6 +184,10 @@ export default function Workspace({ initial, day }: { initial: Snapshot; day: st
               if ("message" in result) return result.message;
               setSnapshot(result.snapshot);
               open("Employee", result.snapshot.rows.findIndex((row) => row.id === id));
+              if (kind === "Remove employee" || kind === "Rehire") {
+                void readMedia().then((next) => setMedia("data" in next ? next.data : undefined))
+                  .catch(() => setMedia(undefined));
+              }
             }}
             task={async (item, done) => {
               const result = await saveEmployment(snapshot.version, snapshot.rows[person.id].id,
@@ -172,6 +196,20 @@ export default function Workspace({ initial, day }: { initial: Snapshot; day: st
               setSnapshot(result.snapshot);
             }} />
         </>)}
+        {(view.panel === "Employee" || view.panel === "Employee documents") && person && (
+          <StaffFiles key={snapshot.rows[person.id].id} employee={snapshot.rows[person.id].id}
+            day={day} photo={!!person.photo} changed={async (photoChanged) => {
+              const result = await readMedia();
+              if ("message" in result) throw new Error("Media refresh failed");
+              setMedia(result.data);
+              if (!photoChanged) return;
+              const saved = await reloadMediaRoster();
+              if ("message" in saved) throw new Error("Roster refresh failed");
+              const id = snapshot.rows[person.id].id;
+              setSnapshot(saved.snapshot);
+              open(view.panel, saved.snapshot.rows.findIndex((row) => row.id === id));
+            }} />
+        )}
       </main>
     </Roster.Provider>
   );

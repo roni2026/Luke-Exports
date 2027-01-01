@@ -56,10 +56,12 @@ export function Avatar({
 }) {
   const person = useContext(Roster)[id];
   const { data, day } = useTime();
-  if (!person.photo)
+  const [failed, setFailed] = useState("");
+  const src = size > 80 ? person?.photo?.full : person?.photo?.thumb;
+  if (!src || src === failed)
     return (
       <span className="avatar monogram" style={{ width: size, fontSize: size * 0.34 }}>
-        {person.name
+        {(person?.name ?? "")
           .split(/\s+/)
           .slice(0, 2)
           .map((n) => n[0])
@@ -68,7 +70,7 @@ export function Avatar({
     );
   return (
     <span className="avatar" style={{ width: size, maxWidth: "100%" }}>
-      <img alt="" src={size > 80 ? person.photo.full : person.photo.thumb} />
+      <img alt="" src={src} loading="lazy" onError={() => setFailed(src)} />
       {dot && (
         <i className={`dot state-${category(data, id, day)}`} title={status(data, id, day)} />
       )}

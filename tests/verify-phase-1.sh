@@ -28,4 +28,8 @@ if [ "${2:-}" = "--roster" ]; then
     docker exec -i "$id" psql -X -q -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres < "$file"
   done
   printf 'Phase 3 lifecycle assertions passed on disposable Postgres.\n'
+  for file in supabase/migrations/20261231000500_phase_3_private_media.sql tests/phase-3-private-media.sql; do
+    docker exec -i "$id" psql -X -q -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres < "$file"
+  done
+  printf 'Phase 3 private media assertions passed on disposable Postgres.\n'
 fi

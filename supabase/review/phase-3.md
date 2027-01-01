@@ -35,8 +35,33 @@ Registration, checklist and employment changes use the saved roster's stale
 version check. Separation marks the employee Left; it does not delete records.
 Historical dates are recorded, but this checkpoint does not schedule future
 events, run final settlement, or update the offline attendance preview.
-Private document uploads, photos and expiry/notification integration are next;
-don't use the fictional file tools for real records.
+## Private files and expiry alerts
+
+After the lifecycle migration, apply the [private media migration](../migrations/20261231000500_phase_3_private_media.sql).
+The baseline `photos` and `documents` buckets must already exist. Both stay private. Use fictional files:
+
+1. Open a saved employee profile and find **Documents & photo**. Add a PDF or
+   image and record an expiry date. Reload and verify the metadata and download.
+   Copy the same app download URL into a signed-out window and try again as Dev;
+   both must be denied. Direct bucket access must also remain denied.
+2. Edit the expiry to 30, 60, or 90 days away. Open **Document alerts** and check
+   the correct band, then click through to the employee. Past dates appear under
+   **Expired**. A former employee’s documents remain in their profile but aren't
+   included in active alerts. This is an in-app alert view, not scheduled email.
+3. Save a JPEG, PNG or WebP portrait, then check the profile, search and org
+   chart. Replace it and remove it; after removal the profile should show initials.
+   Old full-size images and thumbnails are hidden as soon as the record changes.
+   Storage deletion is attempted after the response and retried on subsequent
+   file changes or via **Retry queued file cleanup**. Interrupted uploads are
+   eligible for cleanup after 15 minutes. No cron is configured.
+4. In staging Storage verify that old managed objects and their thumbnails
+   disappear once cleanup has run. Legacy files are not served or deleted by
+   these flows. New document downloads use an HR-authorized app endpoint, not a
+   public link. PDFs and images are downloaded as attachments, not rendered inline.
+
+Upload photos and documents from a saved profile, not inside the registration
+wizard. Scheduled alerts, background cleanup, legacy media migration and
+verification against hosted Supabase Storage are still pending.
 
 Local check: `sh tests/verify-phase-1.sh /path/to/original-schema.sql --roster`.
 The original travels only into a disposable Postgres container, not to a hosted project.

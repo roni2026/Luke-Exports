@@ -5,11 +5,12 @@ import { signOut } from "../access-actions";
 import { indiaDate } from "../../preview";
 import { loadRoster, rosterIdentity } from "./data";
 import Workspace from "./workspace";
+import { mediaList } from "./media-data";
 
 export default async function RosterPage() {
   const identity = await rosterIdentity();
   if (!identity) redirect("/");
-  const result = await loadRoster(identity.id);
+  const [result, media] = await Promise.all([loadRoster(identity.id), mediaList(identity.id)]);
   if ("snapshot" in result) audit("roster_view", identity.id);
   return (
     <>
@@ -19,7 +20,8 @@ export default async function RosterPage() {
       </div>
       {"message" in result
         ? <main className="wrap py-6"><h1 className="text-2xl font-bold">Saved staff roster</h1><p role="alert">{result.message}</p></main>
-        : <Workspace initial={result.snapshot} day={indiaDate()} />}
+        : <Workspace initial={result.snapshot} day={indiaDate()}
+            initialMedia={"data" in media ? media.data : undefined} />}
     </>
   );
 }
