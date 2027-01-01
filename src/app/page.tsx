@@ -1,5 +1,6 @@
 import App from "../App";
 import { cookies } from "next/headers";
+import Link from "next/link";
 import { audit, configured, currentIdentity, sessionCookie } from "./access";
 import { signOut } from "./access-actions";
 import AccessForm from "./access-form";
@@ -23,7 +24,15 @@ export default async function Page() {
   if (!identity) return <AccessForm />;
   if (identity.role === "hr") {
     audit("workspace_view", identity.id);
-    return <App signOutAction={signOut} />;
+    return (
+      <>
+        <aside className="wrap flex flex-wrap items-center justify-between gap-3 py-3">
+          <p>The dashboard below is a fictional preview. It does not show saved roster data.</p>
+          <Link href="/roster" prefetch={false} className="primary min-h-11">Open saved staff roster</Link>
+        </aside>
+        <App signOutAction={signOut} />
+      </>
+    );
   }
 
   audit("console_view", identity.id);

@@ -60,6 +60,7 @@ type Props = {
   company: Company;
   update: (list: Employee[]) => void;
   record: (event: string, error?: boolean) => void;
+  saveLinks?: (list: Employee[]) => Promise<string | undefined>;
 };
 
 async function exportFormer(matches: Employee[], company: string, day: string) {
@@ -216,12 +217,13 @@ const suggestions = new Map([
   ["manager operations", "Madhu Vamadevan"],
   ["accounts manager", "Arun Raj .R"],
 ]);
-function Mapping({ day, update, open, id, record }: Props) {
+export function Mapping({ day, update, open, id, record, saveLinks }: Props) {
   const [list, setList] = useState(useContext(Roster));
   const [changes, setChanges] = useState(new Map<string, number | undefined>());
   const [adding, setAdding] = useState("");
   const [name, setName] = useState("");
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
   const groups = new Map<string, Employee[]>();
   const options = list.filter(active).sort((a, b) => a.name.localeCompare(b.name));
   for (const p of options) {
@@ -234,14 +236,24 @@ function Mapping({ day, update, open, id, record }: Props) {
     setChanges(new Map(changes).set(k, v));
     setError("");
   }
-  function save() {
+  async function save() {
+    if (saving) return;
+    setSaving(true);
     try {
       const result = applyManagers(list, changes, day);
-      update(result);
+      if (saveLinks) {
+        const problem = await saveLinks(result);
+        if (problem) {
+          setError(problem);
+          return;
+        }
+      } else update(result);
       record("Saved reporting structure");
       open("Directory");
     } catch (e) {
       setError((e as Error).message);
+    } finally {
+      setSaving(false);
     }
   }
   return (
@@ -279,6 +291,7 @@ function Mapping({ day, update, open, id, record }: Props) {
               <div>
                 <select
                   aria-label={label}
+                  disabled={saving}
                   value={value != null && active(list[value]) ? value : ""}
                   onChange={(e) =>
                     change(k, e.target.value === "" ? undefined : Number(e.target.value))
@@ -299,6 +312,7 @@ function Mapping({ day, update, open, id, record }: Props) {
                     {match && (
                       <button
                         className="text-teal-700 font-semibold"
+                        disabled={saving}
                         onClick={() => change(k, match.id)}
                       >
                         Use suggestion
@@ -307,7 +321,7 @@ function Mapping({ day, update, open, id, record }: Props) {
                   </small>
                 )}
               </div>
-              <button
+              {!saveLinks && <button
                 className="text-link"
                 onClick={() => {
                   setName("");
@@ -316,7 +330,7 @@ function Mapping({ day, update, open, id, record }: Props) {
               >
                 <UserPlus size={16} />
                 Add person
-              </button>
+              </button>}
             </div>
           );
         })}
@@ -330,8 +344,8 @@ function Mapping({ day, update, open, id, record }: Props) {
         <button className="text-link" onClick={() => open("Directory")}>
           Back to directory
         </button>
-        <button className="primary" onClick={save}>
-          Save mappings
+        <button className="primary" onClick={save} disabled={saving}>
+          {saving ? "Saving…" : "Save mappings"}
         </button>
       </div>
       {adding && (
@@ -365,12 +379,14 @@ function Mapping({ day, update, open, id, record }: Props) {
   );
 }
 
-function Chart({ open, id }: { open: Open; id: number }) {
+export function Chart({ open, id }: { open: Open; id: number }) {
   const list = useContext(Roster);
   const p = list[id];
   const chain: Employee[] = [];
   let next = p.manager;
-  while (next != null && active(list[next])) {
+  const visited = new Set([id]);
+  while (next != null && !visited.has(next) && list[next] && active(list[next])) {
+    visited.add(next);
     chain.unshift(list[next]);
     next = list[next].manager;
   }

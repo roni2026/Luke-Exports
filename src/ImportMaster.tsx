@@ -26,11 +26,11 @@ async function workbook() {
   return new excel.default.Workbook();
 }
 
-async function template() {
+async function template(coreOnly: boolean) {
   const book = await workbook();
   const sheet = book.addWorksheet("Employee Master");
   sheet.addRow(["Employee Master · Fictional test records"]);
-  const columns = [...overview, ...statutory, ...bank, ...salary];
+  const columns = coreOnly ? overview : [...overview, ...statutory, ...bank, ...salary];
   const head = sheet.addRow(columns);
   head.font = { bold: true, color: { argb: "FFFFFFFF" } };
   head.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF087D73" } };
@@ -132,22 +132,40 @@ export default function ImportMaster({
   day,
   commit,
   record,
+  saveCore,
 }: {
   list: Employee[];
   day: string;
   commit: (next: Employee[]) => void;
   record: (action: string, error?: boolean) => void;
+  saveCore?: (rows: Source[]) => Promise<string | undefined>;
 }) {
   const [file, setFile] = useState("");
   const [rows, setRows] = useState<Source[]>([]);
   const [skipped, setSkipped] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [edit, setEdit] = useState<Source>();
   const [issues, setIssues] = useState(false);
   const [page, setPage] = useState(0);
   const picker = useRef<HTMLInputElement>(null);
-  const { preview, result, blocked } = useMemo(() => prepare(rows, list, day), [rows, list, day]);
+  const { preview, result, blocked } = useMemo(() => {
+    const prepared = prepare(rows, list, day);
+    if (!saveCore) return prepared;
+    const pendingSections = [...statutory, ...bank, ...salary];
+    const reviewed = prepared.preview.map((entry, index) => ({
+      ...entry,
+      warnings: entry.warnings.filter((warning) => !(
+        /bank details|Monthly pay/.test(warning) ||
+        pendingSections.some((field) => warning === `Missing ${field}` || warning === `Duplicate ${field}`)
+      )),
+      errors: pendingSections.some((field) => rows[index].fields[field]?.trim())
+        ? [...entry.errors, "Clear filled statutory, bank or salary fields for this core import."]
+        : entry.errors,
+    }));
+    return { ...prepared, preview: reviewed, blocked: reviewed.some((entry) => entry.errors.length) };
+  }, [rows, list, day, saveCore]);
   const flagged = preview.filter((r) => r.errors.length || r.warnings.length);
   const visible = issues ? flagged : preview;
   const updates = preview.filter((r) => r.update).length;
@@ -198,7 +216,7 @@ export default function ImportMaster({
         <button
           className="text-link"
           onClick={() =>
-            template().catch(() => setMessage("Could not create the sample workbook."))
+            template(!!saveCore).catch(() => setMessage("Could not create the sample workbook."))
           }
         >
           <Download size={16} />
@@ -206,8 +224,9 @@ export default function ImportMaster({
         </button>
       </div>
       <p className="muted mt-2">
-        Fictional data only. This preview reads files in your browser and clears imports on refresh
-        or sign out.
+        {saveCore
+          ? "Use fictional staging data only. Confirm to save core employee fields. Filled statutory, bank, and salary fields block this staging import."
+          : "Fictional data only. This preview reads files in your browser and clears imports on refresh or sign out."}
       </p>
       {message && (
         <p className="problem" role="alert">
@@ -236,6 +255,7 @@ export default function ImportMaster({
             <strong className="break-all">{file}</strong>
             <button
               className="text-link"
+              disabled={saving}
               onClick={() => {
                 setFile("");
                 setRows([]);
@@ -263,7 +283,7 @@ export default function ImportMaster({
           <p className="muted my-4">
             Check updates before confirming. Blank codes reuse prior auto-codes by name and
             compatible IDs or DOB. Blank cells in supplied columns replace previous values. Only
-            employee, job, statutory ID, bank and salary fields are imported.
+            {saveCore ? "core employee and job fields are enabled in this workspace." : "employee, job, statutory ID, bank and salary fields are imported."}
           </p>
           <div className="data-scroll">
             <table className="master-table">
@@ -304,6 +324,7 @@ export default function ImportMaster({
                           <button
                             title={`Edit row ${row}`}
                             className="icon"
+                            disabled={saving}
                             onClick={() => setEdit(rows.find((r) => r.row === row))}
                           >
                             <Pencil size={16} />
@@ -311,6 +332,7 @@ export default function ImportMaster({
                           <button
                             title={`Exclude row ${row}`}
                             className="icon"
+                            disabled={saving}
                             onClick={() => {
                               setRows(rows.filter((r) => r.row !== row));
                               setSkipped(skipped + 1);
@@ -353,10 +375,22 @@ export default function ImportMaster({
             </span>
             <button
               className="primary"
-              disabled={blocked || !rows.length}
-              onClick={() => commit(result)}
+              disabled={saving || blocked || !rows.length}
+              onClick={async () => {
+                if (!saveCore) { commit(result); return; }
+                setSaving(true);
+                setMessage("");
+                try {
+                  const problem = await saveCore(rows);
+                  if (problem) setMessage(problem);
+                } catch {
+                  setMessage("The save could not be confirmed. Reload before retrying.");
+                } finally {
+                  setSaving(false);
+                }
+              }}
             >
-              Confirm import ({rows.length})
+              {saving ? "Saving…" : `Confirm import (${rows.length})`}
             </button>
           </div>
         </>

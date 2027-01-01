@@ -6,7 +6,8 @@ export const sessionCookie = "peopledesk-access";
 export const sessionSeconds = 15 * 60;
 export type Role = "hr" | "dev";
 type EventCode = "login_hr" | "login_dev" | "login_denied" | "logout_hr" | "logout_dev"
-  | "workspace_view" | "console_view" | "console_read_failed" | "session_check_failed";
+  | "workspace_view" | "console_view" | "console_read_failed" | "session_check_failed"
+  | "roster_view" | "roster_read_failed" | "roster_save_failed";
 
 export function configured() {
   try {
@@ -66,7 +67,7 @@ export function audit(code: EventCode, userId: string | null, error = false) {
         level: error ? "error" : "info",
         user_id: userId,
         request_id: requestId,
-        module: "phase-1",
+        module: code.startsWith("roster_") ? "roster" : "phase-1",
         message: code,
         event_code: code,
       });

@@ -162,7 +162,7 @@ export function Modal({
   );
 }
 
-function EmployeeSearch({ open }: { open: Open }) {
+export function EmployeeSearch({ open }: { open: Open }) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
@@ -206,7 +206,7 @@ function EmployeeSearch({ open }: { open: Open }) {
         role="combobox"
         aria-expanded={!!term}
         aria-controls="matches"
-        aria-activedescendant={term ? `match-${active}` : undefined}
+        aria-activedescendant={term && matches[active] ? `match-${active}` : undefined}
         onChange={(e) => {
           setQuery(e.target.value);
           setActive(0);

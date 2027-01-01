@@ -15,3 +15,9 @@ for file in tests/phase-1-fixture.sql "$baseline" \
   docker exec -i "$id" psql -X -q -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres < "$file"
 done
 printf 'Phase 1 policy assertions passed on disposable Postgres.\n'
+if [ "${2:-}" = "--roster" ]; then
+  for file in supabase/migrations/20261231000200_phase_2_roster.sql tests/phase-2-policies.sql; do
+    docker exec -i "$id" psql -X -q -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres < "$file"
+  done
+  printf 'Phase 2 roster assertions passed on disposable Postgres.\n'
+fi
