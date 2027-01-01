@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.2",
+    "@supabase/supabase-js": "^2.121.0",
     "@tailwindcss/postcss": "^4.3.5",
     "exceljs": "^4.4.0",
     "lucide-react": "^1.98.0",

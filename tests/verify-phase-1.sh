@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+
+baseline=${1:?Pass the original schema-only SQL file, not a connection string}
+test -f "$baseline"
+id=$(docker run --rm -d --network none -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17-alpine)
+trap 'docker rm -f "$id" >/dev/null' EXIT
+
+for attempt in 1 2 3 4 5 6 7 8 9 10; do
+  if docker exec "$id" pg_isready -q -h 127.0.0.1 -U postgres; then break; fi
+  sleep 1
+done
+for file in tests/phase-1-fixture.sql "$baseline" \
+  supabase/migrations/20261231000100_phase_1_access.sql tests/phase-1-policies.sql; do
+  docker exec -i "$id" psql -X -q -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres < "$file"
+done
+printf 'Phase 1 policy assertions passed on disposable Postgres.\n'

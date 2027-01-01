@@ -16,7 +16,7 @@ import LeaveDesk from "./LeaveDesk";
 
 type View = { panel: Panel; id: number };
 
-export default function App() {
+export default function App({ signOutAction }: { signOutAction?: () => Promise<void> } = {}) {
   const [day, setDay] = useState("");
   const [list, setList] = useState(initial);
   const [data, setData] = useState(() => setup(indiaDate()));
@@ -25,6 +25,7 @@ export default function App() {
   const [read, setRead] = useState(false);
   const [role, setRole] = useState<Role | null>("HR");
   const [locked, setLocked] = useState(false);
+  const [signOutFailed, setSignOutFailed] = useState(false);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [errorId, setErrorId] = useState("");
   const view = history.at(-1);
@@ -64,8 +65,12 @@ export default function App() {
       }
       setLocked(lock);
       setRole(null);
+      if (signOutAction) {
+        setSignOutFailed(false);
+        void signOutAction().catch(() => setSignOutFailed(true));
+      }
     },
-    [record],
+    [record, signOutAction],
   );
   useEffect(() => {
     if (!role) return;
@@ -98,6 +103,16 @@ export default function App() {
     if (panel === "Home" || isWorkspace(panel)) window.scrollTo({ top: 0 });
   };
   const close = () => setHistory(workspace ? [workspace] : []);
+  if (!role && signOutAction) return (
+    <main className="wrap py-10">
+      {signOutFailed ? (
+        <>
+          <p role="alert">The workspace is locked here, but sign-out could not be confirmed.</p>
+          <button className="primary mt-4 min-h-11" onClick={() => exit()}>Retry sign-out</button>
+        </>
+      ) : <p role="status">Signing out…</p>}
+    </main>
+  );
   if (!role)
     return (
       <SignIn

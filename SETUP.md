@@ -1,6 +1,6 @@
-# PeopleDesk — Phase 4 offline preview
+# PeopleDesk — offline preview and Phase 1 staging
 
-**Not a production system.** This is an interface preview with generated portraits and fictional records. Neither the Make preview nor the Next.js build authenticates anyone. The HR and Dev switch, lock, timeout, and log are for testing screen flows only. Refreshing starts a new HR preview. Do not enter real personal data, credentials, or company records. Never use the preview role selector to authorize a request.
+**Not a production system.** The Make/Vite walkthrough below is an offline preview with generated portraits and fictional records. Its HR and Dev switch and session log do not authenticate anyone. Next.js instead uses the [Phase 1 staging sign-in and diagnostics](supabase/review/phase-1.md). Neither mode persists the HR workspace's employee records. Use fictional data only.
 
 ## Try the interface
 
@@ -42,13 +42,13 @@ Run the offline data tests with `node --experimental-strip-types --test tests/*.
 1. Use a dedicated **staging** project with no personal data. If the existing project contains employee data, do not connect it to Make. Create a separate project at supabase.com, select an appropriate India region, and keep the database password in your password manager.
 2. In **Authentication → Sign In / Providers**, enable email/password, disable new user sign-ups and anonymous sign-ins, and leave other providers disabled. Save. Do not create employee accounts.
 3. The supplied `schema.sql` was used as a field reference, not executed. Keep the original privately. Before backend work, check that staging matches the schema and contains no personal records.
-4. Do not re-run the original SQL on an existing database. The pending migration must be checked against the existing columns, constraints, grants, functions, policies and private bucket rules. No migration has been applied by this preview.
-5. Once that migration is available and tested, use **Authentication → Users → Add user** to create test identities for HR, one developer and an unlisted user. Use the migration's owner-only enrolment steps for `app_users`. Never make the role depend on user-editable metadata.
+4. Do not re-run the original SQL on an existing database. Check the [Phase 1 migration](supabase/migrations/20261231000100_phase_1_access.sql) against the existing columns, constraints, grants, functions, policies and private bucket rules. No migration is applied by the app.
+5. Follow the [staging runbook](supabase/review/phase-1.md) to create test identities for HR, one developer and an unlisted user. Enrol the listed accounts as the database owner. Never make the role depend on user-editable metadata.
 6. Before live use, verify that anonymous and unlisted accounts have no data access, HR cannot change roles or read Dev logs, Dev cannot read employee records or exports, and neither role can update/delete audit records. Test both direct Supabase access and the Next.js endpoints, including a revoked session. Confirm failed logins and denied requests produce safe diagnostics. These are **pending acceptance checks**, not results.
 
 ## Next.js and Render
 
-The Make canvas runs Vite. The same preview is mounted by the Next.js App Router at `src/app/page.tsx`. Only the Next.js service is intended for Render. No external service is required to build this preview.
+The Make canvas runs Vite. The Next.js App Router at `src/app/page.tsx` requires sign-in to mount the fictional HR workspace or the Dev log view. Only Next.js is intended for Render. No external service is required to build either version; Next.js fails closed at runtime without server configuration.
 
 1. Use Node.js 22.24+ and pnpm 10. Install with `pnpm install --frozen-lockfile`. Run `pnpm build:next` with no development `NODE_ENV` override. `pnpm build` checks the Make frontend only.
 2. Keep `.env.example` blank in Git. For the eventual server, create `.env.local` only on a trusted local machine. Get the project URL and anon key from Supabase's **Connect** dialog and the service role key from **Settings → API Keys**. Store the service role and encryption keys as server secrets only. Do not post them in chat or configure them in the preview. Preserve the existing encryption key and format if encrypted data already exists; generating a replacement could make it unreadable.
