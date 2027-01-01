@@ -6,6 +6,7 @@ import { indiaDate } from "../../preview";
 import { loadRoster, rosterIdentity } from "./data";
 import Workspace from "./workspace";
 import { mediaList } from "./media-data";
+import { LukeMark, lukeExports } from "../../brand";
 
 export default async function RosterPage() {
   const identity = await rosterIdentity();
@@ -15,6 +16,7 @@ export default async function RosterPage() {
   return (
     <>
       <div className="wrap flex flex-wrap items-center justify-between gap-3 py-4">
+        <div className="flex items-center gap-3 font-bold"><LukeMark />{lukeExports.name}</div>
         <Link className="text-link min-h-11" href="/" prefetch={false}>Back to HR demo</Link>
         <Link className="text-link inline-flex min-h-11 items-center" href="/leave" prefetch={false}>Saved leave</Link>
         <Link className="text-link inline-flex min-h-11 items-center" href="/attendance" prefetch={false}>Saved attendance</Link>

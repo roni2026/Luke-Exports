@@ -55,8 +55,8 @@ elsewhere in Supabase.
    session. Supabase access tokens already issued can remain valid until their
    Auth expiry; disabling `app_users.is_active` blocks the app and RLS
    immediately on the next request.
-4. Use **HR workspace** and **Developer console** on the sign-in form with their
-   matching accounts. Try the wrong role, wrong password, and unlisted account.
+4. Use the same email/password form for both accounts. The server reads the
+   assigned role after authentication. Try a wrong password and an unlisted account.
    Refresh the Dev console to see persisted login, denial, view and logout
    events. Check that no passwords, tokens, email addresses, or employee fields
    appear in log output. After Dev signs in, disable that staging membership,

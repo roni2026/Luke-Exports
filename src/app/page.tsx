@@ -4,6 +4,7 @@ import Link from "next/link";
 import { audit, configured, currentIdentity, sessionCookie } from "./access";
 import { signOut } from "./access-actions";
 import AccessForm from "./access-form";
+import { LukeMark, lukeExports } from "../brand";
 
 const indiaTime = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "medium",
@@ -16,7 +17,7 @@ export default async function Page() {
   const token = (await cookies()).get(sessionCookie)?.value;
   if (!configured()) return (
     <main className="wrap py-10">
-      <h1 className="text-2xl font-bold">PeopleDesk</h1>
+      <h1 className="mb-3 flex items-center gap-3 text-2xl font-bold"><LukeMark />{lukeExports.name}</h1>
       <p>Staff sign-in is not configured. Contact your administrator.</p>
     </main>
   );
@@ -43,7 +44,10 @@ export default async function Page() {
   return (
     <main className="wrap py-10">
       <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Developer console</h1>
+        <div className="flex items-center gap-3">
+          <LukeMark />
+          <div><p className="font-semibold">{lukeExports.name}</p><h1 className="text-2xl font-bold">Developer console</h1></div>
+        </div>
         <form action={signOut}><button className="primary min-h-11">Sign out</button></form>
       </header>
       <section className="card p-5">

@@ -1,7 +1,8 @@
 import "../index.css";
+import { lukeExports } from "../brand";
 
 export const metadata = {
-  title: "PeopleDesk · Portal preview",
+  title: `${lukeExports.name} · Staff portal`,
   robots: { index: false, follow: false },
 };
 

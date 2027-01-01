@@ -13,6 +13,7 @@ import { setup } from "./time";
 import { TimeContext } from "./TimeContext";
 import TimeDesk from "./TimeDesk";
 import LeaveDesk from "./LeaveDesk";
+import { lukeExports } from "./brand";
 
 type View = { panel: Panel; id: number };
 
@@ -21,7 +22,7 @@ export default function App({ signOutAction }: { signOutAction?: () => Promise<v
   const [list, setList] = useState(initial);
   const [data, setData] = useState(() => setup(indiaDate()));
   const [history, setHistory] = useState<View[]>([]);
-  const [company, setCompany] = useState({ name: "PeopleDesk", logo: "" });
+  const [company, setCompany] = useState(lukeExports);
   const [read, setRead] = useState(false);
   const [role, setRole] = useState<Role | null>("HR");
   const [locked, setLocked] = useState(false);

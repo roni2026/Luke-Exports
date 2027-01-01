@@ -15,8 +15,8 @@ import { readDraft, saveEmployment, saveRegistration } from "./employment-action
 import { readMedia, reloadMediaRoster } from "./media-actions";
 import { StaffExpiry, StaffFiles } from "./staff-files";
 import type { MediaDirectory } from "../../staff-media";
+import { lukeExports as company } from "../../brand";
 
-const company = { name: "PeopleDesk", logo: "" };
 const discard = () => undefined;
 
 export default function Workspace({ initial, day, initialMedia }: { initial: Snapshot; day: string; initialMedia?: MediaDirectory }) {

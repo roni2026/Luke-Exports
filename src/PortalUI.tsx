@@ -23,23 +23,16 @@ import { sections, formatDay, type Open, type Panel } from "./preview";
 import { useTime } from "./TimeContext";
 import { category, status } from "./time";
 import { active as activeEmployee, initial } from "./master";
+import { LukeMark } from "./brand";
 export const Roster = createContext(initial);
 
 export function Brand({ name, logo }: { name: string; logo: string }) {
+  const [failedLogo, setFailedLogo] = useState("");
   return (
     <span className="brand">
-      {logo ? (
-        <img className="size-10 object-contain" alt="" src={logo} />
-      ) : (
-        <svg viewBox="0 0 42 42" width="40" height="40" aria-hidden="true">
-          <circle cx="21" cy="7.5" r="5.6" fill="#068477" />
-          <circle cx="6" cy="13" r="4" fill="#53c2ad" />
-          <circle cx="36" cy="13" r="4" fill="#0b605f" />
-          <path d="M1 20c13 0 20 7 20 20C9 39 1 32 1 20" fill="#51c4ae" />
-          <path d="M41 20C29 19 21 28 21 40c12-1 20-8 20-20" fill="#075e5c" />
-          <path d="M11 17q10-6 20 0-8 4-10 12-2-8-10-12" fill="#079584" />
-        </svg>
-      )}
+      {logo && logo !== failedLogo ?
+        <img className="size-10 shrink-0 object-contain" alt="" src={logo} onError={() => setFailedLogo(logo)} /> :
+        <LukeMark />}
       <span className="truncate">{name}</span>
     </span>
   );

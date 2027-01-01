@@ -6,10 +6,9 @@ import { audit, client, configured, membership, sessionCookie, sessionSeconds } 
 
 export async function signIn(_: string, form: FormData): Promise<string> {
   if (!configured()) return "Sign-in has not been configured.";
-  const role = form.get("role");
   const email = form.get("email");
   const password = form.get("password");
-  if ((role !== "hr" && role !== "dev") || typeof email !== "string" || typeof password !== "string"
+  if (typeof email !== "string" || typeof password !== "string"
     || !email.trim() || email.length > 254 || !password || password.length > 1024) {
     return "Enter a valid email and password.";
   }
@@ -18,18 +17,18 @@ export async function signIn(_: string, form: FormData): Promise<string> {
     ({ data }) => data.session?.access_token,
     () => undefined,
   );
-  const result = token ? await membership(token) : null;
-  if (!token || result?.identity?.role !== role) {
+  const identity = token ? (await membership(token).catch(() => null))?.identity : null;
+  if (!token || !identity) {
     if (token) await db.auth.signOut({ scope: "local" }).catch(() => undefined);
     const id = audit("login_denied", null, true);
-    return `Could not sign in with that account and role. Reference: ${id}`;
+    return `Could not sign in. Check your credentials or contact your administrator. Reference: ${id}`;
   }
   (await cookies()).set(sessionCookie, token, {
     httpOnly: true, secure: process.env.NODE_ENV === "production",
     sameSite: "lax", path: "/", maxAge: sessionSeconds,
   });
-  audit(role === "hr" ? "login_hr" : "login_dev", result.identity.id);
-  redirect("/");
+  audit(identity.role === "hr" ? "login_hr" : "login_dev", identity.id);
+  redirect(identity.role === "hr" ? "/roster" : "/");
 }
 
 export async function signOut() {

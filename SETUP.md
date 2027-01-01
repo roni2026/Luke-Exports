@@ -1,13 +1,13 @@
-# PeopleDesk — offline preview and Phase 1 staging
+# Luke Exports — offline preview
 
-**Not a production system.** The Make/Vite walkthrough below is an offline preview with generated portraits and fictional records. Its HR and Dev switch and session log do not authenticate anyone. Next.js instead uses the [Phase 1 staging sign-in and diagnostics](supabase/review/phase-1.md). Neither mode persists the HR workspace's employee records. Use fictional data only.
+The Make/Vite walkthrough below uses fictional records, does not accept credentials, and clears changes on refresh. The separate Next.js service uses Supabase Auth and has saved staff, leave, and attendance screens. See the [Render and Supabase deployment guide](INSTRUCTIONS.md) to set up isolated staging.
 
 ## Try the interface
 
 1. In Home, select a teammate or an event. Press Escape to close the details. Try the Today / Yesterday selector in Attendance and compare the breakdown with the list.
 2. Press Ctrl+K or Command+K, type a letter, use the arrow keys, then Enter. Try the same search with `EMP102`.
 3. Open the bell, mark notifications read, and check that both unread marks disappear. Change the sample name under Settings and apply. Narrow the window to check the stacked layout; swipe the navigation row to reach Settings.
-4. Choose **Sign out** below the portrait. Select **Dev → Preview as Dev**. Filter the session log, add a test error, and download JSON. No query contents, branding values or credentials should appear. All entries disappear on reload.
+4. Choose **Sign out** below the portrait, then **Open preview** to return. There is no role selector. To try real sign-in or the Dev console, use the Next.js staging service with an owner-provisioned account.
 
 ## Employee Master walkthrough
 
@@ -37,22 +37,4 @@
 
 Run the offline data tests with `node --experimental-strip-types --test tests/*.test.mjs`.
 
-## Prepare a Supabase test project
-
-1. Use a dedicated **staging** project with no personal data. If the existing project contains employee data, do not connect it to Make. Create a separate project at supabase.com, select an appropriate India region, and keep the database password in your password manager.
-2. In **Authentication → Sign In / Providers**, enable email/password, disable new user sign-ups and anonymous sign-ins, and leave other providers disabled. Save. Do not create employee accounts.
-3. The supplied `schema.sql` was used as a field reference, not executed. Keep the original privately. Before backend work, check that staging matches the schema and contains no personal records.
-4. Do not re-run the original SQL on an existing database. Check the [Phase 1 migration](supabase/migrations/20261231000100_phase_1_access.sql) against the existing columns, constraints, grants, functions, policies and private bucket rules. No migration is applied by the app.
-5. Follow the [staging runbook](supabase/review/phase-1.md) to create test identities for HR, one developer and an unlisted user. Enrol the listed accounts as the database owner. Never make the role depend on user-editable metadata.
-6. Before live use, verify that anonymous and unlisted accounts have no data access, HR cannot change roles or read Dev logs, Dev cannot read employee records or exports, and neither role can update/delete audit records. Test both direct Supabase access and the Next.js endpoints, including a revoked session. Confirm failed logins and denied requests produce safe diagnostics. These are **pending acceptance checks**, not results.
-
-## Next.js and Render
-
-The Make canvas runs Vite. The Next.js App Router at `src/app/page.tsx` requires sign-in to mount the fictional HR workspace or the Dev log view. Only Next.js is intended for Render. No external service is required to build either version; Next.js fails closed at runtime without server configuration.
-
-1. Use Node.js 22.24+ and pnpm 10. Install with `pnpm install --frozen-lockfile`. Run `pnpm build:next` with no development `NODE_ENV` override. `pnpm build` checks the Make frontend only.
-2. Keep `.env.example` blank in Git. For the eventual server, create `.env.local` only on a trusted local machine. Get the project URL and anon key from Supabase's **Connect** dialog and the service role key from **Settings → API Keys**. Store the service role and encryption keys as server secrets only. Do not post them in chat or configure them in the preview. Preserve the existing encryption key and format if encrypted data already exists; generating a replacement could make it unreadable.
-3. **Wait for real authentication, RLS and the deployment phase before publishing.** In Render, choose **New → Web Service**, connect the private repository, select Node and an appropriate region, and use `pnpm install --frozen-lockfile && pnpm build:next` as the build command and `pnpm start` as the start command. Let Render provide `PORT`. Do not deploy a second Vite service.
-4. At deployment time, configure secrets through the service's Environment panel. Never prefix secrets with `NEXT_PUBLIC_` or `VITE_`. Set the Supabase Auth site URL to the service's HTTPS address, restrict redirect URLs, and repeat the access checks in staging before production.
-
-No payroll rates, statutory rules or regional festival dates have been assumed. Leave and payroll calculation tests belong with those modules after policy confirmation.
+For account setup, migrations, server variables and the staging access checks, use the [deployment guide](INSTRUCTIONS.md).

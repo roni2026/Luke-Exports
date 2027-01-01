@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CodeXml, LockKeyhole, LogOut, UserRound } from "lucide-react";
+import { CodeXml, LockKeyhole, LogOut } from "lucide-react";
 import { Brand, Card } from "./PortalUI";
 import type { Company } from "./Panels";
 
@@ -21,36 +21,15 @@ export function SignIn({
   enter: (role: Role) => void;
   locked: boolean;
 }) {
-  const [role, setRole] = useState<Role>("HR");
   return (
     <main className="grid place-items-center min-h-dvh p-4">
       <section className="card access">
         <Brand {...company} />
-        <h1>{locked ? "Screen locked" : `${role} sign in`}</h1>
-        {!locked && (
-          <div className="role-switch">
-            <button aria-pressed={role === "HR"} onClick={() => setRole("HR")}>
-              <UserRound size={17} />
-              HR
-            </button>
-            <button aria-pressed={role === "Dev"} onClick={() => setRole("Dev")}>
-              <CodeXml size={17} />
-              Dev
-            </button>
-          </div>
-        )}
+        <h1>{locked ? "Screen locked" : "Offline preview"}</h1>
         <div className="stack-form">
-          <label>
-            Email
-            <input type="email" readOnly value={`${role.toLowerCase()}@example.test`} />
-          </label>
-          <label>
-            Password
-            <input type="password" readOnly value="preview" />
-          </label>
-          <button className="primary" onClick={() => enter(role)}>
+          <button className="primary min-h-11" onClick={() => enter("HR")}>
             <LockKeyhole size={16} />
-            {locked ? "Unlock preview" : `Preview as ${role}`}
+            {locked ? "Unlock preview" : "Open preview"}
           </button>
           <p className="muted">
             Demo only. Sign-in is not connected and does not accept credentials.
