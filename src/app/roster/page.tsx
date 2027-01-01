@@ -17,6 +17,7 @@ export default async function RosterPage() {
       <div className="wrap flex flex-wrap items-center justify-between gap-3 py-4">
         <Link className="text-link min-h-11" href="/" prefetch={false}>Back to HR demo</Link>
         <Link className="text-link inline-flex min-h-11 items-center" href="/leave" prefetch={false}>Saved leave</Link>
+        <Link className="text-link inline-flex min-h-11 items-center" href="/attendance" prefetch={false}>Saved attendance</Link>
         <form action={signOut}><button className="primary min-h-11">Sign out</button></form>
       </div>
       {"message" in result
