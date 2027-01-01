@@ -5,6 +5,7 @@ import { attendanceEntry, attendanceLabel, attendanceStatuses, editableAttendanc
   type AttendanceDraft, type AttendanceEntry, type AttendancePerson } from "../../saved-attendance";
 import { saveAttendance } from "./actions";
 import type { AttendanceMonthStatus } from "../../attendance-month";
+import { scheduleLabel, type PlannedShift } from "../../staff-schedule";
 
 const panel = "card workspace-card min-w-0 space-y-4";
 const field = "min-h-11 w-full min-w-0 rounded-md border border-slate-500 bg-white px-3 py-2 text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900";
@@ -53,8 +54,8 @@ function ManualFields({ person, busy, save }: {
   );
 }
 
-export default function DailyAttendance({ initial, day, today, monthStatus }: {
-  initial: AttendanceDay; day: string; today: string; monthStatus: AttendanceMonthStatus | null;
+export default function DailyAttendance({ initial, day, today, monthStatus, schedule }: {
+  initial: AttendanceDay; day: string; today: string; monthStatus: AttendanceMonthStatus | null; schedule: Record<string, PlannedShift> | null;
 }) {
   const [snapshot, setSnapshot] = useState(initial);
   const [employee, setEmployee] = useState("");
@@ -219,6 +220,7 @@ export default function DailyAttendance({ initial, day, today, monthStatus }: {
       <section className={panel} aria-label="Daily records">
         <h2 className="text-lg font-bold">Daily records · {day}</h2>
         <p className="text-sm">Approved leave takes precedence in this view. Existing attendance is retained underneath it. Legacy records are flagged, not copied or edited here.</p>
+        {schedule === null && <p className="text-sm" role="status">The shift schedule is unavailable. Saved attendance is shown below.</p>}
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="grid gap-1 text-sm font-semibold">Search by name or code
             <input className={field} value={query} onChange={(event) => { setQuery(event.target.value); setLimit(25); }} />
@@ -233,7 +235,10 @@ export default function DailyAttendance({ initial, day, today, monthStatus }: {
         {!matches.length ? <p>No records match this view.</p> : <ul className="divide-y divide-slate-300">
           {matches.slice(0, limit).map((person) => (
             <li className="grid min-w-0 gap-1 break-words py-3 sm:grid-cols-2" key={person.id}>
-              <p><strong>{person.name}</strong> · {person.code}{!person.active ? " (former)" : ""}</p>
+              <div>
+                <p><strong>{person.name}</strong> · {person.code}{!person.active ? " (former)" : ""}</p>
+                {schedule && <p className="text-sm">Planned: {scheduleLabel(schedule[person.id])}</p>}
+              </div>
               <div><strong>{attendanceLabel(person)}</strong>
                 {!person.leave && !person.legacy && person.entry && <>
                   {person.entry.clock_in && <span> · {person.entry.clock_in}–{person.entry.clock_out} IST</span>}
