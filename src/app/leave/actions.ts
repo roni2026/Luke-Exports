@@ -52,6 +52,7 @@ export async function saveLeave(employee: string, year: number, form: FormData) 
       P4003: "Legacy leave for this employee and year needs review first.",
       P6001: "This change would affect approved or locked attendance. The leave request was not changed.",
       P9004: "Saved overtime overlaps this request. Correct or remove it in the overtime register before approval.",
+      PA002: "A comp-off credit overlaps this request. Reverse it in the comp-off register before approval.",
     };
     return { message: messages[error.code] ?? "Could not confirm the save. Check the records before submitting again." } as const;
   }

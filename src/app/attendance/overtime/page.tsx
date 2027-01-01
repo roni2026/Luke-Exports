@@ -19,6 +19,7 @@ export default async function OvertimePage({ searchParams }: { searchParams: Pro
         <div className="flex flex-wrap gap-x-5">
           <Link className="text-link inline-flex min-h-11 items-center" href={`/attendance?day=${selected}`} prefetch={false}>Daily attendance</Link>
           <Link className="text-link inline-flex min-h-11 items-center" href={`/attendance/month?month=${selected.slice(0, 7)}`} prefetch={false}>Monthly attendance</Link>
+          <Link className="text-link inline-flex min-h-11 items-center" href={`/attendance/comp-off?day=${selected}`} prefetch={false}>Comp-off register</Link>
         </div>
         <form action={signOut}><button className="primary min-h-11">Sign out</button></form>
       </nav>

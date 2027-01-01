@@ -14,6 +14,7 @@ const messages: Record<string, string> = {
   "23505": "A shift with this name already exists.",
   P8001: "This employee is not eligible to be scheduled on that date.",
   P8002: "This date has a legacy assignment. It was not changed.",
+  PA002: "This change would invalidate a comp-off credit. Reverse it in the comp-off register first.",
 };
 
 export async function createShift(day: string, employee: string | null, form: FormData) {

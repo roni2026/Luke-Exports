@@ -31,6 +31,7 @@ export async function changeOvertime(day: string, id: string, dayRevision: strin
       P6001: "This month is approved or locked. Overtime was not changed.",
       P9001: "The attendance is not eligible for overtime on this date.",
       P9002: "Overtime must be inside the saved clock-in and clock-out times and must already have ended.",
+      PA002: "Comp-off is already credited for this employee and date. Reverse it before recording overtime.",
     };
     return { message: messages[error.code] ?? "Could not confirm the change. Reload to check saved overtime." } as const;
   }

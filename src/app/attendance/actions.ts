@@ -32,6 +32,7 @@ export async function saveAttendance(day: string, revision: string, batch: strin
       P5003: "A legacy attendance or leave record needs review. No attendance entries were changed.",
       P6001: "This attendance month is approved or locked. No attendance entries were changed.",
       P9003: "This change would invalidate saved overtime. Correct or remove the overtime entry first.",
+      PA002: "This change would invalidate a comp-off credit. Reverse it in the comp-off register first.",
     };
     return { message: messages[error.code] ?? "Could not confirm the change. Check saved attendance before retrying." } as const;
   }

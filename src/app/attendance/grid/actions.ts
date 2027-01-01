@@ -15,6 +15,7 @@ const errors: Record<string, string> = {
   P6001: "The month is approved or locked. No entries were changed.",
   P7001: "Some cells can no longer be imported. Reload this month and review the workbook again.",
   P9003: "This import would invalidate saved overtime. No attendance entries were changed.",
+  PA002: "This import would invalidate a comp-off credit. No attendance entries were changed.",
 };
 
 export async function reviewGrid(month: string, revision: string, raw: unknown) {
