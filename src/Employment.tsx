@@ -16,12 +16,14 @@ function JobDialog({
   day,
   close,
   save,
+  persist,
 }: {
   action: Change;
   p: Employee;
   day: string;
   close: () => void;
   save: (list: Employee[]) => void;
+  persist?: (values: Fields, manager?: number) => Promise<string | undefined>;
 }) {
   const list = useContext(Roster);
   const exit = action === "Remove employee";
@@ -36,6 +38,7 @@ function JobDialog({
   });
   const [error, setError] = useState("");
   const [review, setReview] = useState(false);
+  const [busy, setBusy] = useState(false);
   const fields = exit
     ? ["Reason", "Remarks"]
     : action === "Promotion"
@@ -50,7 +53,7 @@ function JobDialog({
       : "Effective date";
   const showManager = !exit || reports.length > 0;
   return (
-    <Modal title={review ? `Confirm: ${action}` : action} close={close}>
+    <Modal title={review ? `Confirm: ${action}` : action} close={() => { if (!busy) close(); }}>
       <p className="mb-4">
         <strong>{p.name}</strong>
         <small>
@@ -66,17 +69,25 @@ function JobDialog({
       )}
       <form
         className="stack-form"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
+          if (busy) return;
           try {
             const updated = changeJob(list, p.id, action, values, manager, day);
-            if (review) save(updated);
+            if (review && persist) {
+              setBusy(true);
+              const problem = await persist(values, manager);
+              if (problem) setError(problem);
+              else close();
+            } else if (review) save(updated);
             else {
               setReview(true);
               setError("");
             }
           } catch (err) {
             setError((err as Error).message);
+          } finally {
+            setBusy(false);
           }
         }}
       >
@@ -133,12 +144,13 @@ function JobDialog({
           <button
             type="button"
             className="text-link"
+            disabled={busy}
             onClick={() => (review ? setReview(false) : close())}
           >
             {review ? "Back" : "Cancel"}
           </button>
-          <button className={exit ? "primary danger" : "primary"}>
-            {review ? (exit ? "Confirm separation" : "Confirm changes") : "Review"}
+          <button className={exit ? "primary danger" : "primary"} disabled={busy}>
+            {busy ? "Saving…" : review ? (exit ? "Confirm separation" : "Confirm changes") : "Review"}
           </button>
         </div>
       </form>
@@ -151,14 +163,20 @@ export default function Employment({
   day,
   update,
   record,
+  persistJob,
+  persistTask,
 }: {
   p: Employee;
   day: string;
   update: (list: Employee[]) => void;
   record: (action: string) => void;
+  persistJob?: (action: Change, values: Fields, manager?: number) => Promise<string | undefined>;
+  persistTask?: (task: string, done: boolean) => Promise<string | undefined>;
 }) {
   const list = useContext(Roster);
   const [change, setChange] = useState<Change>();
+  const [pendingTask, setPendingTask] = useState(false);
+  const [taskError, setTaskError] = useState("");
   const left = former(p);
   const tasks = left
     ? [
@@ -212,14 +230,28 @@ export default function Employment({
           </span>
         }
       >
+        {taskError && <p role="alert" className="problem">{taskError}</p>}
         <div className="task-list">
           {tasks.map((t) => (
             <label key={t}>
               <input
                 type="checkbox"
                 checked={done.includes(t)}
-                onChange={(e) => {
+                disabled={pendingTask}
+                onChange={async (e) => {
                   const checked = e.target.checked;
+                  if (persistTask) {
+                    setTaskError("");
+                    setPendingTask(true);
+                    try {
+                      setTaskError(await persistTask(t, checked) ?? "");
+                    } catch {
+                      setTaskError("The checklist save could not be confirmed.");
+                    } finally {
+                      setPendingTask(false);
+                    }
+                    return;
+                  }
                   const next = list.slice();
                   next[p.id] = {
                     ...p,
@@ -241,6 +273,7 @@ export default function Employment({
           day={day}
           action={change}
           close={() => setChange(undefined)}
+          persist={persistJob ? (values, manager) => persistJob(change, values, manager) : undefined}
           save={(next) => {
             update(next);
             record(change);

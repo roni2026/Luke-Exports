@@ -4,11 +4,14 @@ import { useMemo, useState } from "react";
 import { Chart, Mapping } from "../../Directory";
 import ImportMaster from "../../ImportMaster";
 import { Avatar, EmployeeSearch, Person, Roster } from "../../PortalUI";
-import { active, overview, type Employee } from "../../master";
+import { active, norm, overview, type Employee } from "../../master";
 import type { Open, Panel } from "../../preview";
 import { toEmployees, type Snapshot } from "../../roster";
 import { importRoster, saveReporting } from "./actions";
 import PrivateProfile from "./private-profile";
+import Registration from "../../Registration";
+import EmploymentPanel from "./employment-panel";
+import { readDraft, saveEmployment, saveRegistration } from "./employment-actions";
 
 const company = { name: "PeopleDesk", logo: "" };
 const discard = () => undefined;
@@ -17,13 +20,34 @@ export default function Workspace({ initial, day }: { initial: Snapshot; day: st
   const [snapshot, setSnapshot] = useState(initial);
   const [view, setView] = useState<{ panel: Panel; id: number }>({ panel: "Directory", id: 0 });
   const [scope, setScope] = useState("Active");
+  const [filter, setFilter] = useState("");
+  const [draftLoading, setDraftLoading] = useState<number>();
+  const [draftError, setDraftError] = useState("");
+  const [draftPerson, setDraftPerson] = useState<Employee>();
   const list = useMemo(() => toEmployees(snapshot.rows), [snapshot]);
   const open: Open = (panel, id = 0) => {
     setView({ panel, id });
   };
   const person = list[view.id];
   const first = list.find(active);
-  const links = list.filter((p) => p.fields.Status === scope);
+  const links = list.filter((p) => p.fields.Status === scope &&
+    norm(`${p.name} ${p.code} ${p.job} ${p.department}`).includes(norm(filter)));
+
+  async function resume(p: Employee) {
+    if (draftLoading != null) return;
+    setDraftLoading(p.id);
+    setDraftError("");
+    try {
+      const result = await readDraft(snapshot.rows[p.id].id);
+      if ("message" in result) { setDraftError(result.message || "Could not resume the draft."); return; }
+      setDraftPerson({ ...p, fields: { ...p.fields, ...result.fields }, draftStep: result.step });
+      open("Edit employee", p.id);
+    } catch {
+      setDraftError("Could not resume the draft. Reload and try again.");
+    } finally {
+      setDraftLoading(undefined);
+    }
+  }
 
   async function saveLinks(next: Employee[]) {
     const changes = next.flatMap((p, i) => p.manager === list[i].manager ? [] : [{
@@ -48,6 +72,7 @@ export default function Workspace({ initial, day }: { initial: Snapshot; day: st
         <nav aria-label="Saved roster views" className="flex flex-wrap gap-3">
           {([
             ["Directory", "Directory", 0], ["Import employees", "Import Employee Master", 0],
+            ["Register employee", "Register employee", 0],
             ["Manager mapping", "Map managers", 0], ...(first ? [["Org chart", "Org chart", first.id] as const] : []),
           ] as const).map(([panel, label, id]) => (
             <button key={panel} className={view.panel === panel ? "primary min-h-11" : "text-link min-h-11"}
@@ -58,16 +83,39 @@ export default function Workspace({ initial, day }: { initial: Snapshot; day: st
           <section className="card workspace-card">
             <div className="split mb-4">
               <h2 className="text-lg font-semibold">Employees ({links.length})</h2>
-              <select aria-label="Employee status" className="min-h-11" value={scope} onChange={(event) => setScope(event.target.value)}>
-                {["Active", "Draft", "Left"].map((value) => <option key={value}>{value}</option>)}
+              <select aria-label="Employee status" className="min-h-11" value={scope} onChange={(event) => { setScope(event.target.value); setFilter(""); }}>
+                {["Active", "Draft", "Left"].map((value) => <option key={value} value={value}>
+                  {value === "Left" ? "Former Employees" : value === "Draft" ? "Registration drafts" : "Active"}
+                </option>)}
               </select>
             </div>
+            <label className="mb-4 block">Filter by name, code, designation or department
+              <input className="mt-1 block min-h-11 w-full max-w-md rounded border border-slate-300 px-3"
+                type="search" value={filter} onChange={(event) => setFilter(event.target.value)} />
+            </label>
+            {draftError && <p role="alert" className="problem">{draftError}</p>}
             {links.length ? links.map((p) => (
-              <button className="item min-h-11 text-left" key={p.id} onClick={() => open("Employee", p.id)}>
+              <button className="item min-h-11 text-left" key={p.id} disabled={draftLoading != null}
+                onClick={() => p.fields.Status === "Draft" ? void resume(p) : open("Employee", p.id)}>
                 <Person id={p.id} subtitle={[p.code, p.job, p.department].filter(Boolean).join(" · ")} />
+                {p.fields.Status === "Draft" && <span>{draftLoading === p.id ? "Opening…" : "Resume draft"}</span>}
               </button>
-            )) : <p>No {scope.toLowerCase()} employees. Choose another status or import a staging workbook.</p>}
+            )) : <p>No matching employees. Change the filter or choose a different status.</p>}
           </section>
+        )}
+        {(view.panel === "Register employee" || view.panel === "Edit employee") && (
+          <Registration key={`${view.panel}-${view.id}`} initial={view.panel === "Edit employee" ? draftPerson : undefined}
+            id={view.panel === "Edit employee" ? view.id : undefined} open={open} day={day} update={discard} record={discard}
+            persist={async (p, step, asDraft, duplicates) => {
+              const result = await saveRegistration(snapshot.version,
+                view.panel === "Edit employee" ? snapshot.rows[view.id].id : null, p.fields,
+                p.manager == null ? null : snapshot.rows[p.manager].id, step, !asDraft, duplicates);
+              if ("message" in result) return result;
+              setSnapshot(result.snapshot);
+              setDraftPerson(undefined);
+              if (asDraft) { setScope("Draft"); setFilter(""); open("Directory"); }
+              else open("Employee", result.snapshot.rows.findIndex((row) => row.id === result.id));
+            }} />
         )}
         {view.panel === "Import employees" && (
           <ImportMaster day={day} list={list} commit={discard} record={discard} saveRoster={async (rows, confirmDuplicates) => {
@@ -82,7 +130,7 @@ export default function Workspace({ initial, day }: { initial: Snapshot; day: st
             company={company} update={discard} record={discard} saveLinks={saveLinks} />
         )}
         {view.panel === "Org chart" && person && <Chart id={person.id} open={open} />}
-        {view.panel === "Employee" && person && (
+        {view.panel === "Employee" && person && (<>
           <section className="card workspace-card">
             <div className="mb-5 flex flex-wrap items-center gap-4">
               <Avatar id={person.id} size={68} />
@@ -107,7 +155,23 @@ export default function Workspace({ initial, day }: { initial: Snapshot; day: st
             </dl>
             <PrivateProfile key={snapshot.rows[person.id].id} id={snapshot.rows[person.id].id} />
           </section>
-        )}
+          <EmploymentPanel key={`${snapshot.rows[person.id].id}-${snapshot.version}`} person={person}
+            id={snapshot.rows[person.id].id} day={day}
+            save={async (kind, values, manager) => {
+              const id = snapshot.rows[person.id].id;
+              const result = await saveEmployment(snapshot.version, id, kind, values,
+                manager == null ? null : snapshot.rows[manager].id);
+              if ("message" in result) return result.message;
+              setSnapshot(result.snapshot);
+              open("Employee", result.snapshot.rows.findIndex((row) => row.id === id));
+            }}
+            task={async (item, done) => {
+              const result = await saveEmployment(snapshot.version, snapshot.rows[person.id].id,
+                "Checklist", { item, done }, null);
+              if ("message" in result) return result.message;
+              setSnapshot(result.snapshot);
+            }} />
+        </>)}
       </main>
     </Roster.Provider>
   );

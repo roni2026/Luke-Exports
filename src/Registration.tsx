@@ -49,18 +49,26 @@ export default function Registration({
   open,
   update,
   record,
+  initial,
+  persist,
 }: {
   id?: number;
   day: string;
   open: Open;
   update: (list: Employee[]) => void;
   record: (event: string) => void;
+  initial?: Employee;
+  persist?: (p: Employee, step: number, asDraft: boolean, confirmDuplicates: boolean) =>
+    Promise<{ message: string; duplicate?: true } | undefined>;
 }) {
   const list = useContext(Roster);
-  const [p, set] = useState(() => (id == null ? startEmployee(list) : list[id]));
+  const [p, set] = useState(() => initial ?? (id == null ? startEmployee(list) : list[id]));
+  const visibleSteps = persist ? [...sections.slice(0, 5), sections[sections.length - 1]] : sections;
   const [step, setStep] = useState(p.draftStep ?? 0);
   const [attempt, setAttempt] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  const [duplicatesConfirmed, setDuplicatesConfirmed] = useState(false);
   const steps = useRef<HTMLElement>(null);
   useEffect(() => {
     const current = steps.current?.querySelector("button[aria-current]");
@@ -69,14 +77,14 @@ export default function Registration({
   }, [step]);
   const f = p.fields;
   const manager = p.manager == null ? undefined : list[p.manager];
-  const review = step === sections.length - 1;
+  const review = step === visibleSteps.length - 1;
   const errors = validate(p, list, day);
   const warnings = duplicates(p, list);
   const needs = draft(p) || p.registered ? required(f) : new Set(["Full Name"]);
-  const blocks = (i: number) => sections[i].keys.some((k) => errors[k]);
+  const blocks = (i: number) => visibleSteps[i].keys.some((k) => errors[k]);
   const move = (target: number) => {
     if (target > step) {
-      const invalid = sections.findIndex((_, i) => i < target && blocks(i));
+      const invalid = visibleSteps.findIndex((_, i) => i < target && blocks(i));
       if (invalid !== -1) {
         setStep(invalid);
         setAttempt(true);
@@ -88,10 +96,25 @@ export default function Registration({
     setAttempt(false);
     window.scrollTo({ top: 0 });
   };
-  function commit(asDraft: boolean) {
+  async function commit(asDraft: boolean) {
     if (!asDraft && Object.keys(errors).length) {
-      setStep(sections.findIndex((_, i) => blocks(i)));
+      setStep(Math.max(0, visibleSteps.findIndex((_, i) => blocks(i))));
       setAttempt(true);
+      return;
+    }
+    if (persist) {
+      setBusy(true);
+      setProblem("");
+      try {
+        const result = await persist(p, step, asDraft, duplicatesConfirmed);
+        setProblem(result?.message ?? "");
+        setDuplicatesConfirmed(result?.duplicate === true);
+      } catch {
+        setProblem("The save could not be confirmed. Reload the roster before retrying.");
+        setDuplicatesConfirmed(false);
+      } finally {
+        setBusy(false);
+      }
       return;
     }
     update(saveEmployee(list, p, day, asDraft ? step : undefined));
@@ -104,7 +127,11 @@ export default function Registration({
   const field = (key: string) => {
     const value = f[key] ?? "";
     const choices = options[key];
-    const change = (v: string) => set({ ...p, fields: { ...f, [key]: v } });
+    const change = (v: string) => {
+      setDuplicatesConfirmed(false);
+      setProblem("");
+      set({ ...p, fields: { ...f, [key]: v } });
+    };
     const invalid = attempt && errors[key];
     return (
       <label key={key}>
@@ -115,8 +142,11 @@ export default function Registration({
         {key === "Reporting Manager" ? (
           <select
             value={p.manager ?? ""}
+            disabled={busy}
             onChange={(e) => {
               const selected = e.target.value === "" ? undefined : Number(e.target.value);
+              setDuplicatesConfirmed(false);
+              setProblem("");
               set({
                 ...p,
                 manager: selected,
@@ -134,7 +164,7 @@ export default function Registration({
               ))}
           </select>
         ) : choices ? (
-          <select value={value} onChange={(e) => change(e.target.value)}>
+          <select value={value} disabled={busy} onChange={(e) => change(e.target.value)}>
             <option value="">Select…</option>
             {value && !choices.includes(value) && <option>{value}</option>}
             {choices.map((c) => (
@@ -153,6 +183,7 @@ export default function Registration({
                   : undefined
             }
             value={value}
+            disabled={busy}
             onChange={(e) => change(e.target.value)}
             aria-invalid={!!invalid}
           />
@@ -164,7 +195,7 @@ export default function Registration({
   return (
     <div className="enrolment">
       <aside ref={steps} className="card stepper">
-        {sections.map((s, i) => (
+        {visibleSteps.map((s, i) => (
           <button
             key={s.name}
             aria-current={step === i ? "step" : undefined}
@@ -180,13 +211,14 @@ export default function Registration({
         <div className="split">
           <h2>
             <UserRoundPlus size={20} />
-            {review ? "Review employee" : sections[step].name}
+            {review ? "Review employee" : visibleSteps[step].name}
           </h2>
           <span className="pill">{p.code}</span>
         </div>
         <p className="muted mt-2">
-          Step {step + 1} of {sections.length} · Fictional data only. Drafts and files clear on
-          refresh or sign out.
+          Step {step + 1} of {visibleSteps.length} · {persist
+            ? "Fictional staging data only. Documents and photos are not part of saved registration yet."
+            : "Fictional data only. Drafts and files clear on refresh or sign out."}
         </p>
         {attempt && blocks(step) && (
           <p className="problem" role="alert">
@@ -199,7 +231,7 @@ export default function Registration({
           </p>
         )}
         {step < 5 && <div className="hr-form">{sections[step].keys.map(field)}</div>}
-        {step === 5 && (
+        {!persist && step === 5 && (
           <Documents
             person={p}
             day={day}
@@ -207,16 +239,16 @@ export default function Registration({
             save={(documents) => set({ ...p, documents })}
           />
         )}
-        {step === 6 && (
+        {!persist && step === 6 && (
           <PhotoInput person={p} busyChange={setBusy} save={(photo) => set({ ...p, photo })} />
         )}
         {review && (
           <div className="review-sections">
-            {sections.slice(0, -1).map((section, i) => (
+            {visibleSteps.slice(0, -1).map((section, i) => (
               <section key={section.name}>
                 <div className="split">
                   <h3>{section.name}</h3>
-                  <button className="text-link" onClick={() => move(i)}>
+                  <button className="text-link" disabled={busy} onClick={() => move(i)}>
                     Edit
                   </button>
                 </div>
@@ -250,6 +282,7 @@ export default function Registration({
             ))}
           </div>
         )}
+        {problem && <p className="problem" role="alert">{problem}</p>}
         <div className="split wizard-actions">
           <button
             className="text-link"
@@ -268,7 +301,7 @@ export default function Registration({
           {draft(p) && (
             <button disabled={busy} className="text-link ml-auto" onClick={() => commit(true)}>
               <Save size={16} />
-              Save draft
+              {duplicatesConfirmed ? "Save draft despite duplicate" : "Save draft"}
             </button>
           )}
           <button
@@ -276,7 +309,7 @@ export default function Registration({
             disabled={busy}
             onClick={() => (review ? commit(false) : move(step + 1))}
           >
-            {review
+            {busy ? "Saving…" : duplicatesConfirmed && review ? "Confirm despite duplicate" : review
               ? draft(p)
                 ? "Confirm registration"
                 : "Confirm changes"
