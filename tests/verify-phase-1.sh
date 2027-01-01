@@ -52,4 +52,8 @@ if [ "${2:-}" = "--roster" ]; then
     docker exec -i "$id" psql -X -q -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres < "$file"
   done
   printf 'Phase 8 shift scheduling assertions passed on disposable Postgres.\n'
+  for file in supabase/migrations/20261231001100_phase_9_saved_overtime.sql tests/phase-9-saved-overtime.sql; do
+    docker exec -i "$id" psql -X -q -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres < "$file"
+  done
+  printf 'Phase 9 saved overtime assertions passed on disposable Postgres.\n'
 fi

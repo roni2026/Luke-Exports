@@ -22,13 +22,14 @@ export default async function AttendanceMonthPage({ searchParams }: {
           <Link className="text-link inline-flex min-h-11 items-center" href={`/attendance?day=${report?.through ?? `${selected}-01`}`} prefetch={false}>Daily attendance</Link>
           <Link className="text-link inline-flex min-h-11 items-center" href="/roster" prefetch={false}>Saved staff roster</Link>
           <Link className="text-link inline-flex min-h-11 items-center" href={`/attendance/grid?month=${selected}`} prefetch={false}>Month-grid import</Link>
+          <Link className="text-link inline-flex min-h-11 items-center" href={`/attendance/overtime?day=${report?.through ?? `${selected}-01`}`} prefetch={false}>Overtime register</Link>
         </div>
         <form action={signOut}><button className="primary min-h-11">Sign out</button></form>
       </nav>
       <header className="space-y-2">
         <p className="font-semibold">HR workspace · Saved records</p>
         <h1 className="text-3xl font-bold">Monthly attendance</h1>
-        <p>Review saved attendance and approved leave before closing a month. These counts are not payroll calculations.</p>
+        <p>Review saved attendance, approved leave, and the separate overtime register before closing a month. These counts are not payroll calculations.</p>
       </header>
       {report ? <MonthlyAttendance key={selected} initial={report} month={selected} current={current} /> :
         <p className="problem" role="alert">Could not load the monthly report. Verify the staging migration and reload.</p>}

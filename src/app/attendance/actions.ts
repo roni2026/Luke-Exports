@@ -31,6 +31,7 @@ export async function saveAttendance(day: string, revision: string, batch: strin
       P5002: "There is approved leave for an employee on this date. No attendance entries were changed.",
       P5003: "A legacy attendance or leave record needs review. No attendance entries were changed.",
       P6001: "This attendance month is approved or locked. No attendance entries were changed.",
+      P9003: "This change would invalidate saved overtime. Correct or remove the overtime entry first.",
     };
     return { message: messages[error.code] ?? "Could not confirm the change. Check saved attendance before retrying." } as const;
   }

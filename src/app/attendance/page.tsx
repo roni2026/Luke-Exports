@@ -28,6 +28,7 @@ export default async function AttendancePage({ searchParams }: {
           <Link className="text-link inline-flex min-h-11 items-center" prefetch={false} href={`/attendance/month?month=${selected.slice(0, 7)}`}>Monthly attendance</Link>
           <Link className="text-link inline-flex min-h-11 items-center" prefetch={false} href={`/attendance/grid?month=${selected.slice(0, 7)}`}>Month-grid import</Link>
           <Link className="text-link inline-flex min-h-11 items-center" prefetch={false} href={`/attendance/schedule?day=${selected}`}>Shift schedule</Link>
+          <Link className="text-link inline-flex min-h-11 items-center" prefetch={false} href={`/attendance/overtime?day=${selected}`}>Overtime</Link>
         </div>
         <form action={signOut}><button className="primary min-h-11">Sign out</button></form>
       </nav>
