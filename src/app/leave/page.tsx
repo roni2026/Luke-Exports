@@ -21,6 +21,7 @@ export default async function LeavePage({ searchParams }: {
       <nav className="flex flex-wrap items-center justify-between gap-3" aria-label="Saved workspace">
         <Link className="text-link inline-flex min-h-11 items-center" prefetch={false} href="/roster">Back to saved staff roster</Link>
         <Link className="text-link inline-flex min-h-11 items-center" prefetch={false} href="/attendance">Saved attendance</Link>
+        <Link className="text-link inline-flex min-h-11 items-center" prefetch={false} href="/attendance/comp-off">Comp-off register</Link>
         <form action={signOut}><button className="primary min-h-11">Sign out</button></form>
       </nav>
       <header className="space-y-2">

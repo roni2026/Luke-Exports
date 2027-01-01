@@ -1,10 +1,10 @@
 "use client";
 
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
-import { annualBalance, leaveTypes, type LeaveCode, type LeaveSnapshot, type SavedRequest } from "../../saved-leave";
+import { annualBalance, balanceTypes, leaveTypes, type LeaveCode, type LeaveSnapshot, type SavedRequest } from "../../saved-leave";
 import { saveLeave } from "./actions";
 
-const types = Object.entries(leaveTypes) as [LeaveCode, string][];
+const types = Object.entries(balanceTypes) as [keyof typeof balanceTypes, string][];
 const field = "min-h-11 min-w-0 w-full rounded-md border border-slate-500 bg-white px-3 py-2 text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900";
 const panel = "card workspace-card min-w-0 space-y-3";
 const caption = "text-sm text-slate-700";
@@ -19,6 +19,7 @@ export default function LeaveDesk({ initial, selected, year, today }: {
 }) {
   const [snapshot, setSnapshot] = useState(initial);
   const [filter, setFilter] = useState("All");
+  const [requestCode, setRequestCode] = useState<LeaveCode>("CL");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ message: string; error: boolean }>();
   const [reloadRequired, setReloadRequired] = useState(false);
@@ -38,6 +39,7 @@ export default function LeaveDesk({ initial, selected, year, today }: {
       if ("message" in result && result.message) { setNotice({ message: result.message, error: true }); return; }
       if (kind) delete keys.current[kind];
       form?.reset();
+      if (kind === "request") setRequestCode("CL");
       if (result.snapshot) {
         setSnapshot(result.snapshot);
         setNotice({ message: "Saved.", error: false });
@@ -96,22 +98,35 @@ export default function LeaveDesk({ initial, selected, year, today }: {
           })}
         </div>
         <p className={caption}>Totals include every dated credit and approved day in {year}, including future bookings. Approval checks the credits available on each leave date.</p>
+        {snapshot.comp_off && <section className={panel} aria-label="Comp-off balance">
+          <h3 className="font-bold">Comp-off · all years</h3>
+          <p className="text-2xl font-bold">{(snapshot.comp_off.earned_half_units - snapshot.comp_off.booked_half_units) / 2} <span className="text-sm font-semibold">days unbooked</span></p>
+          <p className={caption}>{snapshot.comp_off.earned_half_units / 2} earned · {snapshot.comp_off.booked_half_units / 2} approved. Only credits earned before the requested date can be used.</p>
+        </section>}
         {notice && <p className={notice.error ? "problem" : "font-semibold"} role={notice.error ? "alert" : "status"}>{notice.message}</p>}
         {busy && <p role="status">Saving leave change…</p>}
         {canCreate && <div className="grid gap-4 lg:grid-cols-2">
           {(["request", "credit"] as const).map((kind) => <section className={panel} key={kind}>
             <h3 className="text-lg font-bold">{kind === "request" ? "Record leave request" : "Add balance credit"}</h3>
-            <p className={caption}>{kind === "request" ? "Whole calendar days, inclusive of weekends and holidays. Split requests across years." : "Credits are manual; no annual allowance is added automatically."}</p>
+            <p className={caption}>{kind === "credit" ? "Credits are manual; no annual allowance is added automatically." :
+              requestCode === "CO" ? "Book one whole day with a full-day credit or two half-day credits. Pending requests don’t reserve credits." :
+              "Whole calendar days, inclusive of weekends and holidays. Split requests across years."}</p>
             <form onSubmit={(event) => submit(event, kind)}>
               <fieldset disabled={disabled} className="grid min-w-0 gap-3">
-                <Field label="Leave type"><select className={field} name="code">{types.map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select></Field>
+                <Field label="Leave type">
+                  <select className={field} name="code" value={kind === "request" ? requestCode : undefined}
+                    onChange={kind === "request" ? (event) => setRequestCode(event.target.value as LeaveCode) : undefined}>
+                    {types.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+                    {kind === "request" && snapshot.comp_off && <option value="CO">Comp-off</option>}
+                  </select>
+                </Field>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <Field label={kind === "credit" ? "Effective date" : "First day"}>
+                  <Field label={kind === "credit" ? "Effective date" : requestCode === "CO" ? "Leave date" : "First day"}>
                     <input className={field} type="date" name="from" min={min} max={max} defaultValue={defaultDate} required />
                   </Field>
                   {kind === "credit" ?
                     <Field label="Days to credit"><input className={field} type="number" name="days" min={0.5} max={366} step={0.5} required /></Field> :
-                    <Field label="Last day"><input className={field} type="date" name="to" min={min} max={max} defaultValue={defaultDate} required /></Field>}
+                    requestCode !== "CO" && <Field label="Last day"><input className={field} type="date" name="to" min={min} max={max} defaultValue={defaultDate} required /></Field>}
                 </div>
                 <Field label="Reason"><textarea className={field} name="reason" maxLength={500} required rows={2} /></Field>
                 <button className="primary min-h-11 justify-self-start">{kind === "credit" ? "Save credit" : "Save pending request"}</button>

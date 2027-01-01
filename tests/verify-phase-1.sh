@@ -60,4 +60,8 @@ if [ "${2:-}" = "--roster" ]; then
     docker exec -i "$id" psql -X -q -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres < "$file"
   done
   printf 'Phase 10 comp-off assertions passed on disposable Postgres.\n'
+  for file in supabase/migrations/20261231001300_phase_11_comp_off_redemption.sql tests/phase-11-comp-off-redemption.sql; do
+    docker exec -i "$id" psql -X -q -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres < "$file"
+  done
+  printf 'Phase 11 comp-off redemption assertions passed on disposable Postgres.\n'
 fi

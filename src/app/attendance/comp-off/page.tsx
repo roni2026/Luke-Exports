@@ -29,7 +29,7 @@ export default async function CompOffPage({ searchParams }: { searchParams: Prom
       <header className="space-y-2">
         <p className="font-semibold">HR workspace · Saved records</p>
         <h1 className="text-3xl font-bold">Comp-off register</h1>
-        <p>Record reviewed half-day or full-day credits for worked off days. Credits don’t expire automatically and aren’t yet available to use in leave requests.</p>
+        <p>Record reviewed half-day or full-day credits for worked off days. The totals here show earned credits; check Saved leave for the unbooked balance and whole-day requests. Credits don’t expire automatically.</p>
       </header>
       {snapshot ? <CompOffDesk key={selected} day={selected} today={today} initial={snapshot} /> :
         <p className="problem" role="alert">Could not load comp-off credits. Verify the staging migration and reload.</p>}

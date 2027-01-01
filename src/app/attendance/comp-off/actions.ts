@@ -30,6 +30,7 @@ export async function changeCompOff(day: string, employee: string, dayRevision: 
       "40001": "The attendance, schedule or credit changed. Reload before trying again.",
       P6001: "This month is approved or locked. No credits were changed.",
       PA001: "This entry is no longer eligible. Reload and check attendance, schedule, overtime and existing credits.",
+      PB002: "This credit is booked as leave. Cancel the approved request in Saved leave before reversing the credit.",
     };
     return { message: messages[error.code] ?? "Could not confirm the change. Reload to check the register." } as const;
   }
