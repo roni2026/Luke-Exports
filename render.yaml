@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: luke-exports-hr-preview
+    runtime: node
+    plan: free
+    autoDeployTrigger: off
+    buildCommand: pnpm install --frozen-lockfile && node --experimental-strip-types --test tests/*.test.mjs && pnpm build:next
+    startCommand: pnpm start --hostname 0.0.0.0
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: 22.24.0
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
