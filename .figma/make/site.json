@@ -1,0 +1,10 @@
+{
+  "description": "A secure employee management portal for HR teams to manage staff records, attendance, leave, payroll, documents, and reporting in one place.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
