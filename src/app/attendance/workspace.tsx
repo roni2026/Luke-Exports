@@ -4,6 +4,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { attendanceEntry, attendanceLabel, attendanceStatuses, editableAttendance, type AttendanceDay,
   type AttendanceDraft, type AttendanceEntry, type AttendancePerson } from "../../saved-attendance";
 import { saveAttendance } from "./actions";
+import type { AttendanceMonthStatus } from "../../attendance-month";
 
 const panel = "card workspace-card min-w-0 space-y-4";
 const field = "min-h-11 w-full min-w-0 rounded-md border border-slate-500 bg-white px-3 py-2 text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900";
@@ -52,7 +53,9 @@ function ManualFields({ person, busy, save }: {
   );
 }
 
-export default function DailyAttendance({ initial, day, today }: { initial: AttendanceDay; day: string; today: string }) {
+export default function DailyAttendance({ initial, day, today, monthStatus }: {
+  initial: AttendanceDay; day: string; today: string; monthStatus: AttendanceMonthStatus | null;
+}) {
   const [snapshot, setSnapshot] = useState(initial);
   const [employee, setEmployee] = useState("");
   const [query, setQuery] = useState("");
@@ -63,7 +66,7 @@ export default function DailyAttendance({ initial, day, today }: { initial: Atte
   const [notice, setNotice] = useState<{ message: string; error?: boolean }>();
   const [reloadRequired, setReloadRequired] = useState(false);
   const request = useRef<{ payload: string; id: string } | null>(null);
-  const disabled = !!busy || reloadRequired;
+  const disabled = !!busy || reloadRequired || monthStatus !== "Open";
   const eligible = snapshot.people.filter(editableAttendance);
   const selected = eligible.find((p) => p.id === employee);
   const matches = snapshot.people.filter((p) => {
@@ -137,7 +140,10 @@ export default function DailyAttendance({ initial, day, today }: { initial: Atte
       </div>
       {busy && <p role="status">{busy}</p>}
       {notice && <p role={notice.error ? "alert" : "status"} className={notice.error ? "problem" : "font-semibold"}>{notice.message}</p>}
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      {monthStatus !== "Open" && <p className="problem" role="status">{monthStatus ?
+        `This month is ${monthStatus.toLowerCase()}. Attendance is read-only.` :
+        "Month status is unavailable. Attendance edits and undo are disabled until it can be checked."}</p>}
+      {monthStatus === "Open" && <div className="grid items-start gap-4 lg:grid-cols-2">
         <section className={panel}>
           <h2 className="text-lg font-bold">Manual entry</h2>
           <p className="text-sm">Day shifts only. Clock times are optional; if entered, both must be on the same day.</p>
@@ -199,15 +205,15 @@ export default function DailyAttendance({ initial, day, today }: { initial: Atte
             </div>
           </div>}
         </section>
-      </div>
+      </div>}
       <section className={panel}>
         <h2 className="text-lg font-bold">Latest batch</h2>
         {latest ? <>
           <p>{latest.source === "manual" ? "Manual entry" : "Excel import"} · {latest.count} {latest.count === 1 ? "row" : "rows"} · {indiaTime.format(new Date(latest.at))} IST</p>
-          <button className="text-link min-h-11" disabled={disabled} onClick={() => {
+          {monthStatus === "Open" && <button className="text-link min-h-11" disabled={disabled} onClick={() => {
             if (window.confirm(draft ? "Undo the latest batch and discard the unsaved workbook review?" :
               "Undo the latest batch and restore its previous attendance values?")) void persist("undo");
-          }}>Undo latest batch</button>
+          }}>Undo latest batch</button>}
         </> : <p>No batch is currently available to undo for this day.</p>}
       </section>
       <section className={panel} aria-label="Daily records">

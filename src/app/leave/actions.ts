@@ -50,6 +50,7 @@ export async function saveLeave(employee: string, year: number, form: FormData) 
       P4001: "The dates overlap a pending or approved request.",
       P4002: "Not enough credited days are available on the requested dates. Later credits cannot fund earlier leave.",
       P4003: "Legacy leave for this employee and year needs review first.",
+      P6001: "This change would affect approved or locked attendance. The leave request was not changed.",
     };
     return { message: messages[error.code] ?? "Could not confirm the save. Check the records before submitting again." } as const;
   }

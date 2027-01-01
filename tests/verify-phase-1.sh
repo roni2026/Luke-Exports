@@ -40,4 +40,8 @@ if [ "${2:-}" = "--roster" ]; then
     docker exec -i "$id" psql -X -q -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres < "$file"
   done
   printf 'Phase 5 daily attendance assertions passed on disposable Postgres.\n'
+  for file in supabase/migrations/20261231000800_phase_6_attendance_closeout.sql tests/phase-6-attendance-closeout.sql; do
+    docker exec -i "$id" psql -X -q -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres < "$file"
+  done
+  printf 'Phase 6 attendance closeout assertions passed on disposable Postgres.\n'
 fi
