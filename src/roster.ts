@@ -18,7 +18,7 @@ export type RosterRow = Partial<Record<(typeof columns)[keyof typeof columns], s
   import_generated_code: boolean;
 };
 export type Snapshot = { rows: RosterRow[]; version: string };
-export type SaveResult = { snapshot: Snapshot } | { message: string };
+export type SaveResult = { snapshot: Snapshot } | { message: string; duplicate?: true };
 
 export function toEmployees(rows: RosterRow[]): Employee[] {
   const indexes = new Map(rows.map((row, index) => [row.id, index]));

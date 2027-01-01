@@ -8,6 +8,7 @@ import { active, overview, type Employee } from "../../master";
 import type { Open, Panel } from "../../preview";
 import { toEmployees, type Snapshot } from "../../roster";
 import { importRoster, saveReporting } from "./actions";
+import PrivateProfile from "./private-profile";
 
 const company = { name: "PeopleDesk", logo: "" };
 const discard = () => undefined;
@@ -69,9 +70,9 @@ export default function Workspace({ initial, day }: { initial: Snapshot; day: st
           </section>
         )}
         {view.panel === "Import employees" && (
-          <ImportMaster day={day} list={list} commit={discard} record={discard} saveCore={async (rows) => {
-            const result = await importRoster(snapshot.version, rows);
-            if ("message" in result) return result.message;
+          <ImportMaster day={day} list={list} commit={discard} record={discard} saveRoster={async (rows, confirmDuplicates) => {
+            const result = await importRoster(snapshot.version, rows, confirmDuplicates);
+            if ("message" in result) return result;
             setSnapshot(result.snapshot);
             open("Manager mapping", 1);
           }} />
@@ -104,6 +105,7 @@ export default function Workspace({ initial, day }: { initial: Snapshot; day: st
                 </div>
               ))}
             </dl>
+            <PrivateProfile key={snapshot.rows[person.id].id} id={snapshot.rows[person.id].id} />
           </section>
         )}
       </main>

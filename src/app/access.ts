@@ -7,7 +7,7 @@ export const sessionSeconds = 15 * 60;
 export type Role = "hr" | "dev";
 type EventCode = "login_hr" | "login_dev" | "login_denied" | "logout_hr" | "logout_dev"
   | "workspace_view" | "console_view" | "console_read_failed" | "session_check_failed"
-  | "roster_view" | "roster_read_failed" | "roster_save_failed";
+  | "roster_view" | "roster_read_failed" | "roster_save_failed" | "roster_private_read_failed";
 
 export function configured() {
   try {

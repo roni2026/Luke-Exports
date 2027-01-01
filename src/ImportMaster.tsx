@@ -20,17 +20,18 @@ import {
   type Source,
 } from "./master";
 import { Modal } from "./PortalUI";
+import { splitPrivateRows } from "./roster-private";
 
 async function workbook() {
   const excel = await import("exceljs");
   return new excel.default.Workbook();
 }
 
-async function template(coreOnly: boolean) {
+async function template() {
   const book = await workbook();
   const sheet = book.addWorksheet("Employee Master");
   sheet.addRow(["Employee Master · Fictional test records"]);
-  const columns = coreOnly ? overview : [...overview, ...statutory, ...bank, ...salary];
+  const columns = [...overview, ...statutory, ...bank, ...salary];
   const head = sheet.addRow(columns);
   head.font = { bold: true, color: { argb: "FFFFFFFF" } };
   head.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF087D73" } };
@@ -54,6 +55,7 @@ async function template(coreOnly: boolean) {
       "Date of Joining": "2024-02-15",
       "Account Number": "00001234",
       "Annual CTC": "360000",
+      "Effective Date": "2024-02-15",
       Basic: "20000",
       HRA: "8000",
     },
@@ -132,19 +134,20 @@ export default function ImportMaster({
   day,
   commit,
   record,
-  saveCore,
+  saveRoster,
 }: {
   list: Employee[];
   day: string;
   commit: (next: Employee[]) => void;
   record: (action: string, error?: boolean) => void;
-  saveCore?: (rows: Source[]) => Promise<string | undefined>;
+  saveRoster?: (rows: Source[], confirmDuplicates: boolean) => Promise<{ message: string; duplicate?: true } | undefined>;
 }) {
   const [file, setFile] = useState("");
   const [rows, setRows] = useState<Source[]>([]);
   const [skipped, setSkipped] = useState(0);
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [confirmDuplicates, setConfirmDuplicates] = useState(false);
   const [message, setMessage] = useState("");
   const [edit, setEdit] = useState<Source>();
   const [issues, setIssues] = useState(false);
@@ -152,20 +155,18 @@ export default function ImportMaster({
   const picker = useRef<HTMLInputElement>(null);
   const { preview, result, blocked } = useMemo(() => {
     const prepared = prepare(rows, list, day);
-    if (!saveCore) return prepared;
-    const pendingSections = [...statutory, ...bank, ...salary];
-    const reviewed = prepared.preview.map((entry, index) => ({
-      ...entry,
-      warnings: entry.warnings.filter((warning) => !(
-        /bank details|Monthly pay/.test(warning) ||
-        pendingSections.some((field) => warning === `Missing ${field}` || warning === `Duplicate ${field}`)
-      )),
-      errors: pendingSections.some((field) => rows[index].fields[field]?.trim())
-        ? [...entry.errors, "Clear filled statutory, bank or salary fields for this core import."]
-        : entry.errors,
-    }));
+    if (!saveRoster) return prepared;
+    const reviewed = prepared.preview.map((entry, index) => {
+      try {
+        splitPrivateRows([rows[index]]);
+        return entry;
+      } catch (error) {
+        return { ...entry, errors: [...entry.errors, error instanceof Error
+          ? error.message.replace(/^Row 1: /, "") : "Check the private fields."] };
+      }
+    });
     return { ...prepared, preview: reviewed, blocked: reviewed.some((entry) => entry.errors.length) };
-  }, [rows, list, day, saveCore]);
+  }, [rows, list, day, saveRoster]);
   const flagged = preview.filter((r) => r.errors.length || r.warnings.length);
   const visible = issues ? flagged : preview;
   const updates = preview.filter((r) => r.update).length;
@@ -178,6 +179,7 @@ export default function ImportMaster({
     }
     setBusy(true);
     setMessage("");
+    setConfirmDuplicates(false);
     let loaded = false;
     try {
       const book = await workbook();
@@ -216,7 +218,7 @@ export default function ImportMaster({
         <button
           className="text-link"
           onClick={() =>
-            template(!!saveCore).catch(() => setMessage("Could not create the sample workbook."))
+            template().catch(() => setMessage("Could not create the sample workbook."))
           }
         >
           <Download size={16} />
@@ -224,8 +226,8 @@ export default function ImportMaster({
         </button>
       </div>
       <p className="muted mt-2">
-        {saveCore
-          ? "Use fictional staging data only. Confirm to save core employee fields. Filled statutory, bank, and salary fields block this staging import."
+        {saveRoster
+          ? "Use fictional staging data only. Statutory, bank, and salary values are encrypted on the server before saving."
           : "Fictional data only. This preview reads files in your browser and clears imports on refresh or sign out."}
       </p>
       {message && (
@@ -260,6 +262,7 @@ export default function ImportMaster({
                 setFile("");
                 setRows([]);
                 setMessage("");
+                setConfirmDuplicates(false);
               }}
             >
               Change file
@@ -282,8 +285,8 @@ export default function ImportMaster({
           </div>
           <p className="muted my-4">
             Check updates before confirming. Blank codes reuse prior auto-codes by name and
-            compatible IDs or DOB. Blank cells in supplied columns replace previous values. Only
-            {saveCore ? "core employee and job fields are enabled in this workspace." : "employee, job, statutory ID, bank and salary fields are imported."}
+            compatible IDs or DOB. Blank cells in supplied columns replace previous values.
+            {saveRoster && " Salary updates require an effective date. Saved duplicates may prompt for a second confirmation."}
           </p>
           <div className="data-scroll">
             <table className="master-table">
@@ -336,6 +339,8 @@ export default function ImportMaster({
                             onClick={() => {
                               setRows(rows.filter((r) => r.row !== row));
                               setSkipped(skipped + 1);
+                              setConfirmDuplicates(false);
+                              setMessage("");
                             }}
                           >
                             <X size={16} />
@@ -375,24 +380,27 @@ export default function ImportMaster({
             </span>
             <button
               className="primary"
-              disabled={saving || blocked || !rows.length}
+              disabled={saving || blocked || !rows.length || (!!saveRoster && rows.length > 250)}
               onClick={async () => {
-                if (!saveCore) { commit(result); return; }
+                if (!saveRoster) { commit(result); return; }
                 setSaving(true);
                 setMessage("");
                 try {
-                  const problem = await saveCore(rows);
-                  if (problem) setMessage(problem);
+                  const problem = await saveRoster(rows, confirmDuplicates);
+                  setConfirmDuplicates(problem?.duplicate === true);
+                  if (problem) setMessage(problem.message);
                 } catch {
+                  setConfirmDuplicates(false);
                   setMessage("The save could not be confirmed. Reload before retrying.");
                 } finally {
                   setSaving(false);
                 }
               }}
             >
-              {saving ? "Saving…" : `Confirm import (${rows.length})`}
+              {saving ? "Saving…" : confirmDuplicates ? "Confirm despite duplicates" : `Confirm import (${rows.length})`}
             </button>
           </div>
+          {saveRoster && rows.length > 250 && <p role="alert">Import at most 250 rows per batch.</p>}
         </>
       )}
       <input
@@ -411,6 +419,8 @@ export default function ImportMaster({
           close={() => setEdit(undefined)}
           save={(fields) => {
             setRows(rows.map((r) => (r.row === edit.row ? { ...r, fields } : r)));
+            setConfirmDuplicates(false);
+            setMessage("");
             setEdit(undefined);
           }}
         />

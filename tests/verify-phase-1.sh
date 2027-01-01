@@ -20,4 +20,8 @@ if [ "${2:-}" = "--roster" ]; then
     docker exec -i "$id" psql -X -q -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres < "$file"
   done
   printf 'Phase 2 roster assertions passed on disposable Postgres.\n'
+  for file in supabase/migrations/20261231000300_phase_2_private_master.sql tests/phase-2-private.sql; do
+    docker exec -i "$id" psql -X -q -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres < "$file"
+  done
+  printf 'Phase 2 protected master assertions passed on disposable Postgres.\n'
 fi
